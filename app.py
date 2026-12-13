@@ -74,6 +74,7 @@ PLAN_FIELDS = {
     "dimensions",
     "specifications",
     "boq",
+    "tools",
     "construction_steps",
     "budget_note",
 }
@@ -459,9 +460,12 @@ CHICKEN HOUSE plan, not a human residence. Use the user's inputs below.
 
 Non-negotiable house dimensions: length 6 m, width 4 m, floor area 24 m²,
 front wall 2.4 m high, back wall 2.1 m high. Keep these exact values.
-Use only these construction materials throughout: mabati, timber, murram,
-wire mesh, and nails. Do not suggest other building materials or equipment.
-Give all BOQ costs in Kenyan Shillings (KES).
+Use only these construction materials for the house: mabati, timber, murram,
+wire mesh, and nails. Include a separate tools and equipment list for both
+construction (such as a hammer, saw, shovel, and tape measure) and ongoing
+maintenance (such as feeders, drinkers, egg trays, and a wheelbarrow).
+Estimate realistic prices for the Kenyan market and give all prices in Kenyan
+Shillings (KES).
 Do not include or mention bedrooms, bathrooms, HVAC, asphalt shingles, drywall,
 cement, concrete, bricks, glass, plastic, PVC, steel, or tiles.
 Consider the flock size and housing system when explaining whether this baseline
@@ -494,6 +498,13 @@ Return one JSON object only, with exactly these top-level fields:
       "unit": "string",
       "unit_cost_kes": 0,
       "total_cost_kes": 0
+    }}
+  ],
+  "tools": [
+    {{
+      "tool_name": "string",
+      "estimated_price_kes": 0,
+      "purpose": "short string"
     }}
   ],
   "construction_steps": ["string"],
@@ -555,6 +566,21 @@ def validate_plan(plan, plan_request):
         raise PlanValidationError("The generated construction steps are incomplete. Please try again.")
     if not isinstance(plan["budget_note"], str) or not plan["budget_note"].strip():
         raise PlanValidationError("The generated plan has no budget note. Please try again.")
+
+    tools = plan["tools"]
+    if not isinstance(tools, list) or not tools:
+        raise PlanValidationError("The generated plan has no tools and equipment list. Please try again.")
+    for item in tools:
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("tool_name"), str)
+            or not item["tool_name"].strip()
+            or not isinstance(item.get("purpose"), str)
+            or not item["purpose"].strip()
+            or not is_number(item.get("estimated_price_kes"))
+            or item["estimated_price_kes"] < 0
+        ):
+            raise PlanValidationError("A tools and equipment entry is invalid. Please try again.")
 
     boq = plan["boq"]
     if not isinstance(boq, list) or not boq:

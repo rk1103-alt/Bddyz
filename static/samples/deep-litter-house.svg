@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="title">
+  <title id="title">Deep litter chicken house with a mabati roof</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#dce8d7"/>
+      <stop offset="1" stop-color="#f6f0dc"/>
+    </linearGradient>
+    <pattern id="mesh" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M0 0 12 12M12 0 0 12" stroke="#79927d" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="450" fill="url(#sky)"/>
+  <circle cx="675" cy="82" r="38" fill="#e2bc70"/>
+  <path d="M0 330Q180 287 350 330T800 316V450H0" fill="#b9c69a"/>
+  <path d="M155 188 398 88l247 100-23 27-224-84-220 84z" fill="#647b69"/>
+  <path d="m186 185 212-80 214 80-19 18-195-72-193 72z" fill="#829688"/>
+  <path d="m201 200 197-73 198 73v144H201z" fill="#ead9b5" stroke="#5d705e" stroke-width="8"/>
+  <path d="M224 220h348v100H224z" fill="url(#mesh)" stroke="#5d705e" stroke-width="5"/>
+  <path d="M359 250h77v94h-77z" fill="#8d6949" stroke="#5d705e" stroke-width="6"/>
+  <path d="M255 331h244" stroke="#8e704c" stroke-width="15"/>
+  <path d="M185 352h430" stroke="#7b6847" stroke-width="11"/>
+  <path d="M245 207v-15m48 0v-17m48 0v-17m48-1v-17m49 17v16m48 2v17m48 0v16" stroke="#a8b7a3" stroke-width="3"/>
+  <path d="M0 371q105-27 210 1t208 0q94-20 174 0t208-2v80H0z" fill="#91a876"/>
+  <path d="M80 367v-54m-15 17 15-12 15 13m-15 9-13 13m13-9 13 12" fill="none" stroke="#657f61" stroke-width="7" stroke-linecap="round"/>
+</svg>

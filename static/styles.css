@@ -126,6 +126,11 @@ h1, h2 { font-family: "Segoe UI", Arial, sans-serif; letter-spacing: -1.5px; }
 .floor-plan-intro { color: var(--muted); font-size: 12px; margin: -7px 0 16px 38px; }
 .floor-plan-link { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
 .floor-plan-image { display: block; width: 100%; height: auto; }
+.sample-houses { margin-top: 15px; }
+.sample-house-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+.sample-house { overflow: hidden; margin: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.sample-house img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.sample-house figcaption { padding: 12px 14px; color: var(--ink); font-size: 12px; font-weight: 650; }
 .plan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding-top: 15px; }
 .result-card { padding: 23px; min-width: 0; }
 .card-title { display: flex; gap: 11px; align-items: center; margin-bottom: 18px; }
@@ -185,6 +190,7 @@ tfoot th { color: var(--ink); font-size: 9px; text-transform: none; letter-spaci
   .summary-cell { border: 0; padding: 0 19px; }
   .floor-plan-card { margin-top: 12px; padding: 18px; }
   .floor-plan-intro { margin-left: 0; line-height: 1.5; }
+  .sample-house-grid { grid-template-columns: 1fr; }
   .plan-grid { grid-template-columns: 1fr; }
   .budget-note { grid-column: auto; }
   .site-footer { flex-direction: column; gap: 8px; margin-top: 42px; }

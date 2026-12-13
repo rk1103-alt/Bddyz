@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="title">
+  <title id="title">Semi-free-range chicken house with an outdoor run</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#d9e8e4"/>
+      <stop offset="1" stop-color="#f5efd9"/>
+    </linearGradient>
+    <pattern id="mesh" width="14" height="14" patternUnits="userSpaceOnUse">
+      <path d="M0 0 14 14M14 0 0 14" stroke="#91a48d" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="450" fill="url(#sky)"/>
+  <circle cx="669" cy="79" r="35" fill="#e7c879"/>
+  <path d="M0 320q190-51 365-2t435-4v136H0" fill="#b9c894"/>
+  <path d="M90 204 290 112l205 92-20 22-185-76-178 76z" fill="#687f6e"/>
+  <path d="m118 209 172-77 174 77v128H118z" fill="#ead9b5" stroke="#5d705e" stroke-width="7"/>
+  <path d="M139 233h130v81H139z" fill="url(#mesh)" stroke="#5d705e" stroke-width="4"/>
+  <path d="M278 251h58v86h-58z" fill="#8d6949" stroke="#5d705e" stroke-width="5"/>
+  <path d="M331 226h362v113H331z" fill="#edf0db" fill-opacity=".42" stroke="#72876f" stroke-width="6"/>
+  <path d="M331 226v113m60-113v113m60-113v113m60-113v113m60-113v113m60-113v113m60-113v113" stroke="#84977e" stroke-width="3"/>
+  <path d="M331 253h362m-362 29h362m-362 29h362" stroke="#9eaf93" stroke-width="2"/>
+  <path d="M83 349h630" stroke="#7b6847" stroke-width="10"/>
+  <path d="M0 375q125-33 255 0t255 0q152-27 290 0v75H0z" fill="#92a977"/>
+  <path d="M555 367v-55m-16 17 16-12 16 13m-16 9-14 13m14-9 14 12" fill="none" stroke="#657f61" stroke-width="7" stroke-linecap="round"/>
+  <path d="M719 365v-42m-11 13 11-9 11 10m-11 7-10 9m10-6 10 8" fill="none" stroke="#657f61" stroke-width="6" stroke-linecap="round"/>
+</svg>

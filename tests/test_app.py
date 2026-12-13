@@ -37,6 +37,18 @@ def sample_plan(plan_request):
                 "total_cost_kes": 10000,
             },
         ],
+        "tools": [
+            {
+                "tool_name": "Hammer",
+                "estimated_price_kes": 800,
+                "purpose": "Driving nails into timber framing.",
+            },
+            {
+                "tool_name": "Feeder",
+                "estimated_price_kes": 1200,
+                "purpose": "Dispensing feed to the flock.",
+            },
+        ],
         "construction_steps": ["Mark out the 6 m by 4 m footprint."],
         "budget_note": "The material estimate is within the entered budget.",
     }
@@ -91,6 +103,14 @@ class ChickenHousePlannerTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Estimated materials total", response.data)
         self.assertIn(b"KES 22,000.00", response.data)
+        self.assertIn(b"Tools &amp; Equipment", response.data)
+        self.assertIn(b"Estimated tools &amp; equipment total", response.data)
+        self.assertIn(b"KES 2,000.00", response.data)
+        self.assertIn(b"Sample Houses", response.data)
+        self.assertIn(b"Deep Litter House with Mabati Roof", response.data)
+        self.assertIn(b"Semi-Free-Range with Outdoor Run", response.data)
+        self.assertIn(b"/static/samples/deep-litter-house.svg", response.data)
+        self.assertIn(b"/static/samples/semi-free-range-outdoor-run.svg", response.data)
         self.assertIn(b"src=\"/static/plans/1.png\"", response.data)
         image_response = self.client.get("/static/plans/1.png")
         self.assertEqual(image_response.status_code, 200)
@@ -142,6 +162,20 @@ class ChickenHousePlannerTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn(b"dimensions did not match", response.data)
         self.assertEqual(self.count_saved_plans(), 0)
+
+    def test_invalid_tools_list_is_rejected(self):
+        for invalid_tools in (None, [], [{"tool_name": "Hammer", "estimated_price_kes": -1, "purpose": "Nails"}]):
+            with self.subTest(invalid_tools=invalid_tools):
+                def invalid_plan(plan_request):
+                    plan = sample_plan(plan_request)
+                    plan["tools"] = invalid_tools
+                    return plan
+
+                self.app.config["PLAN_GENERATOR"] = invalid_plan
+                response = self.client.post("/generate", data=self.valid_form())
+
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(self.count_saved_plans(), 0)
 
     def test_plan_with_unapproved_material_is_rejected(self):
         def invalid_plan(plan_request):
