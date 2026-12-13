@@ -110,6 +110,7 @@ h1, h2 { font-family: "Segoe UI", Arial, sans-serif; letter-spacing: -1.5px; }
 .back-link { display: inline-block; color: var(--green); font-size: 11px; font-weight: 700; margin-bottom: 28px; }
 .plan-top .eyebrow { margin-bottom: 10px; }
 .plan-top h1 { font-size: clamp(34px, 5vw, 48px); line-height: 1.15; margin: 0; }
+.plan-download { display: inline-block; margin-top: 18px; text-decoration: none; }
 .title-light { color: var(--green); font-weight: 500; }
 .plan-subtitle { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
 .total-card { padding: 17px 20px; min-width: 230px; }

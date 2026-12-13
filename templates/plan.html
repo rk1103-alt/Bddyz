@@ -7,6 +7,9 @@
     <p class="eyebrow">HOUSE PLAN · {{ plan_request['county']|upper }}</p>
     <h1>{{ plan_request['breed'] }}<span class="title-light"> flock</span></h1>
     <p class="plan-subtitle">{{ plan_request['layers'] }} layers · {{ plan_request['roosters'] }} roosters · {{ plan_request['housing_system'] }}</p>
+    <a class="button button-primary plan-download" href="{{ url_for('download_plan_pdf', plan_id=saved_plan['id']) }}">
+      Download Plan as PDF <span aria-hidden="true">↓</span>
+    </a>
   </div>
   <div class="total-card">
     <span>ESTIMATED MATERIALS TOTAL</span>

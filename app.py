@@ -11,12 +11,30 @@ from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 
-from flask import Flask, abort, current_app, flash, redirect, render_template, request, session, url_for
+from flask import Flask, abort, current_app, flash, redirect, render_template, request, send_file, session, url_for
 from google import genai
 from google.genai.errors import APIError
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from matplotlib.patches import Arc, Rectangle
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen.canvas import Canvas
+from reportlab.platypus import (
+    Image,
+    LongTable,
+    PageBreak,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
+from xml.sax.saxutils import escape
 
 
 # Load environment variables from the script's .env file without an external dependency.
@@ -221,7 +239,329 @@ def create_app(test_config=None):
             floor_plan_url=url_for("static", filename=f"plans/{plan_id}.png"),
         )
 
+    @app.get("/plans/<int:plan_id>/pdf")
+    def download_plan_pdf(plan_id):
+        with connect_database() as database:
+            saved_plan = database.execute(
+                "SELECT * FROM plans WHERE id = ?", (plan_id,)
+            ).fetchone()
+        if saved_plan is None:
+            abort(404)
+
+        plan = json.loads(saved_plan["plan_json"])
+        plan_request = json.loads(saved_plan["request_json"])
+        floor_plan_path = Path(app.config["FLOOR_PLAN_DIRECTORY"]) / f"{plan_id}.png"
+        if not floor_plan_path.is_file():
+            draw_floor_plan(plan["dimensions"], floor_plan_path)
+
+        created_at = datetime.fromisoformat(saved_plan["created_at"])
+        project_date = created_at.strftime("%B %d, %Y")
+        pdf = build_plan_pdf(plan, plan_request, floor_plan_path, project_date)
+        return send_file(
+            pdf,
+            mimetype="application/pdf",
+            as_attachment=True,
+            download_name=f"chicken-house-plan-{plan_id}.pdf",
+        )
+
     return app
+
+
+def build_plan_pdf(plan, plan_request, floor_plan_path, project_date):
+    buffer = io.BytesIO()
+    document = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=0.65 * inch,
+        leftMargin=0.65 * inch,
+        topMargin=0.75 * inch,
+        bottomMargin=0.65 * inch,
+        title=f"Chicken House Plan - {plan_request['county']}",
+        author="Chicken House Planner",
+    )
+    styles = getSampleStyleSheet()
+    green = colors.HexColor("#2f6842")
+    ink = colors.HexColor("#263c2d")
+    muted = colors.HexColor("#647168")
+    styles.add(ParagraphStyle(
+        name="CoverEyebrow",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=10,
+        leading=14,
+        textColor=green,
+        alignment=TA_CENTER,
+        spaceAfter=18,
+    ))
+    styles.add(ParagraphStyle(
+        name="CoverTitle",
+        parent=styles["Title"],
+        fontName="Helvetica-Bold",
+        fontSize=29,
+        leading=35,
+        textColor=ink,
+        alignment=TA_CENTER,
+        spaceAfter=15,
+    ))
+    styles.add(ParagraphStyle(
+        name="CoverBreed",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=17,
+        leading=23,
+        textColor=muted,
+        alignment=TA_CENTER,
+        spaceAfter=36,
+    ))
+    styles.add(ParagraphStyle(
+        name="SectionHeading",
+        parent=styles["Heading2"],
+        fontName="Helvetica-Bold",
+        fontSize=14,
+        leading=18,
+        textColor=ink,
+        spaceBefore=12,
+        spaceAfter=8,
+        keepWithNext=True,
+    ))
+    styles.add(ParagraphStyle(
+        name="BodySmall",
+        parent=styles["BodyText"],
+        fontName="Helvetica",
+        fontSize=9,
+        leading=13,
+        textColor=ink,
+    ))
+    styles.add(ParagraphStyle(
+        name="TableHeader",
+        parent=styles["BodyText"],
+        fontName="Helvetica-Bold",
+        fontSize=8,
+        leading=10,
+        textColor=colors.white,
+    ))
+    styles.add(ParagraphStyle(
+        name="TableCell",
+        parent=styles["BodyText"],
+        fontName="Helvetica",
+        fontSize=8,
+        leading=10,
+        textColor=ink,
+    ))
+    styles.add(ParagraphStyle(
+        name="LabelCell",
+        parent=styles["BodyText"],
+        fontName="Helvetica-Bold",
+        fontSize=8,
+        leading=10,
+        textColor=green,
+    ))
+
+    def paragraph(value, style="TableCell"):
+        return Paragraph(escape(str(value)), styles[style])
+
+    table_style = TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), green),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#dce4da")),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 7),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f5f7f2")]),
+    ])
+
+    story = [
+        Spacer(1, 1.25 * inch),
+        Paragraph("CHICKEN HOUSE PLANNER", styles["CoverEyebrow"]),
+        Paragraph("Your Chicken House Plan", styles["CoverTitle"]),
+        Paragraph(escape(str(plan_request["breed"])), styles["CoverBreed"]),
+    ]
+    cover_details = Table(
+        [
+            [paragraph("PROJECT COUNTY", "LabelCell"), paragraph(plan_request["county"])],
+            [paragraph("PROJECT DATE", "LabelCell"), paragraph(project_date)],
+        ],
+        colWidths=[1.7 * inch, 3.8 * inch],
+    )
+    cover_details.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#e9efdf")),
+        ("TEXTCOLOR", (0, 0), (0, -1), green),
+        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#dce4da")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 12),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+        ("TOPPADDING", (0, 0), (-1, -1), 12),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 12),
+    ]))
+    story.extend([
+        cover_details,
+        Spacer(1, 1.1 * inch),
+        Paragraph(
+            f"{plan_request['layers']} layers · {plan_request['roosters']} roosters · "
+            f"{escape(str(plan_request['housing_system']))}",
+            styles["CoverBreed"],
+        ),
+        PageBreak(),
+        Paragraph("Flock Summary", styles["SectionHeading"]),
+    ])
+
+    flock = plan["flock_summary"]
+    flock_rows = [
+        [paragraph("Breed", "LabelCell"), paragraph(flock["breed"])],
+        [paragraph("Chicken type", "LabelCell"), paragraph(flock["chicken_type"])],
+        [paragraph("Layers", "LabelCell"), paragraph(flock["layers"])],
+        [paragraph("Roosters", "LabelCell"), paragraph(flock["roosters"])],
+        [paragraph("Total birds", "LabelCell"), paragraph(flock["total_birds"])],
+        [paragraph("Housing system", "LabelCell"), paragraph(plan_request["housing_system"])],
+        [paragraph("Budget (KES)", "LabelCell"), paragraph(f"{plan_request['budget_kes']:,.2f}")],
+    ]
+    flock_table = Table(flock_rows, colWidths=[1.7 * inch, 4.9 * inch])
+    flock_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#e9efdf")),
+        ("TEXTCOLOR", (0, 0), (0, -1), green),
+        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
+        ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#dce4da")),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 7),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ]))
+    story.append(flock_table)
+
+    story.append(Paragraph("House Dimensions", styles["SectionHeading"]))
+    dimensions = plan["dimensions"]
+    dimension_rows = [
+        [paragraph("Dimension", "TableHeader"), paragraph("Measurement", "TableHeader")],
+        [paragraph("Length", "LabelCell"), paragraph(f"{dimensions['length_m']} m")],
+        [paragraph("Width", "LabelCell"), paragraph(f"{dimensions['width_m']} m")],
+        [paragraph("Floor area", "LabelCell"), paragraph(f"{dimensions['floor_area_m2']} m2")],
+        [paragraph("Front wall height", "LabelCell"), paragraph(f"{dimensions['front_wall_height_m']} m")],
+        [paragraph("Back wall height", "LabelCell"), paragraph(f"{dimensions['back_wall_height_m']} m")],
+    ]
+    dimension_table = Table(dimension_rows, colWidths=[3.3 * inch, 3.3 * inch])
+    dimension_table.setStyle(table_style)
+    story.append(dimension_table)
+
+    story.append(Paragraph("Specifications", styles["SectionHeading"]))
+    story.extend(
+        Paragraph(escape(str(item)), styles["BodySmall"], bulletText="-")
+        for item in plan["specifications"]
+    )
+
+    story.append(Paragraph("Bill of Quantities", styles["SectionHeading"]))
+    boq_rows = [[
+        paragraph("Material", "TableHeader"),
+        paragraph("Description", "TableHeader"),
+        paragraph("Quantity", "TableHeader"),
+        paragraph("Unit cost (KES)", "TableHeader"),
+        paragraph("Total (KES)", "TableHeader"),
+    ]]
+    for item in plan["boq"]:
+        boq_rows.append([
+            paragraph(item["material"].title()),
+            paragraph(item["description"]),
+            paragraph(f"{item['quantity']:g} {item['unit']}"),
+            paragraph(f"{item['unit_cost_kes']:,.2f}"),
+            paragraph(f"{item['total_cost_kes']:,.2f}"),
+        ])
+    boq_rows.append([
+        paragraph(""),
+        paragraph("Estimated materials total"),
+        paragraph(""),
+        paragraph(""),
+        paragraph(f"{plan['estimated_total_kes']:,.2f}"),
+    ])
+    boq_table = LongTable(
+        boq_rows,
+        colWidths=[0.8 * inch, 2.15 * inch, 0.9 * inch, 1.3 * inch, 1.3 * inch],
+        repeatRows=1,
+        hAlign="LEFT",
+    )
+    boq_table.setStyle(table_style)
+    boq_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#e9efdf")),
+        ("FONTNAME", (1, -1), (-1, -1), "Helvetica-Bold"),
+        ("SPAN", (1, -1), (3, -1)),
+        ("ALIGN", (4, 1), (4, -1), "RIGHT"),
+    ]))
+    story.append(boq_table)
+
+    story.append(Paragraph("Tools &amp; Equipment", styles["SectionHeading"]))
+    tools_rows = [[
+        paragraph("Tool", "TableHeader"),
+        paragraph("Purpose", "TableHeader"),
+        paragraph("Estimated price (KES)", "TableHeader"),
+    ]]
+    for item in plan["tools"]:
+        tools_rows.append([
+            paragraph(item["tool_name"]),
+            paragraph(item["purpose"]),
+            paragraph(f"{item['estimated_price_kes']:,.2f}"),
+        ])
+    tools_rows.append([
+        paragraph(""),
+        paragraph("Estimated tools & equipment total"),
+        paragraph(f"{sum(item['estimated_price_kes'] for item in plan['tools']):,.2f}"),
+    ])
+    tools_table = LongTable(
+        tools_rows,
+        colWidths=[1.5 * inch, 3.6 * inch, 1.35 * inch],
+        repeatRows=1,
+        hAlign="LEFT",
+    )
+    tools_table.setStyle(table_style)
+    tools_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#e9efdf")),
+        ("FONTNAME", (1, -1), (-1, -1), "Helvetica-Bold"),
+        ("ALIGN", (2, 1), (2, -1), "RIGHT"),
+    ]))
+    story.append(tools_table)
+
+    story.extend([
+        PageBreak(),
+        Paragraph("Architectural Floor Plan", styles["SectionHeading"]),
+        Paragraph(
+            "Top-down layout of the chicken house using the planned dimensions.",
+            styles["BodySmall"],
+        ),
+        Spacer(1, 12),
+    ])
+    image_width, image_height = ImageReader(str(floor_plan_path)).getSize()
+    max_width = document.width
+    max_height = 7.2 * inch
+    scale = min(max_width / image_width, max_height / image_height)
+    story.append(Image(
+        str(floor_plan_path),
+        width=image_width * scale,
+        height=image_height * scale,
+    ))
+
+    def draw_page(canvas, doc):
+        canvas.saveState()
+        canvas.setStrokeColor(colors.HexColor("#dce4da"))
+        canvas.line(doc.leftMargin, A4[1] - 0.55 * inch, A4[0] - doc.rightMargin, A4[1] - 0.55 * inch)
+        canvas.setFont("Helvetica", 8)
+        canvas.setFillColor(muted)
+        canvas.drawString(doc.leftMargin, 0.35 * inch, "Chicken House Planner · KES estimates")
+        canvas.drawRightString(A4[0] - doc.rightMargin, 0.35 * inch, f"Page {doc.page}")
+        canvas.restoreState()
+
+    def make_pdf_canvas(*args, **kwargs):
+        kwargs["pageCompression"] = 0
+        return Canvas(*args, **kwargs)
+
+    document.build(
+        story,
+        onFirstPage=draw_page,
+        onLaterPages=draw_page,
+        canvasmaker=make_pdf_canvas,
+    )
+    buffer.seek(0)
+    return buffer
 
 
 def get_csrf_token():

@@ -14,6 +14,9 @@ local SQLite database.
   wall.
 - Accepts only mabati, timber, murram, wire mesh, and nails in the BOQ, and
   checks the line-item arithmetic before saving.
+- Includes a separately priced tools and equipment list, and lets farmers
+  download each saved plan as a PDF with the summary, specifications, costs,
+  and floor plan.
 - Draws a dimensioned top-down floor plan with walls, a door, wire-mesh
   ventilation, nesting boxes, and feeders using Matplotlib.
 - Saves valid plans in `instance/plans.sqlite3` and their floor plans as

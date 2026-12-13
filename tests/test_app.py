@@ -111,12 +111,47 @@ class ChickenHousePlannerTests(unittest.TestCase):
         self.assertIn(b"Semi-Free-Range with Outdoor Run", response.data)
         self.assertIn(b"/static/samples/deep-litter-house.svg", response.data)
         self.assertIn(b"/static/samples/semi-free-range-outdoor-run.svg", response.data)
+        self.assertIn(b"Download Plan as PDF", response.data)
         self.assertIn(b"src=\"/static/plans/1.png\"", response.data)
         image_response = self.client.get("/static/plans/1.png")
         self.assertEqual(image_response.status_code, 200)
         self.assertEqual(image_response.data[:8], b"\x89PNG\r\n\x1a\n")
         image_response.close()
         self.assertEqual(self.count_saved_plans(), 1)
+
+    def test_plan_pdf_download_contains_saved_plan_content_and_floor_plan(self):
+        response = self.client.post("/generate", data=self.valid_form())
+        self.assertEqual(response.status_code, 302)
+        floor_plan_path = os.path.join(self.app.config["FLOOR_PLAN_DIRECTORY"], "1.png")
+        os.remove(floor_plan_path)
+
+        response = self.client.get("/plans/1/pdf")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "application/pdf")
+        self.assertIn("attachment; filename=chicken-house-plan-1.pdf", response.headers["Content-Disposition"])
+        self.assertTrue(response.data.startswith(b"%PDF-"))
+        for expected_text in (
+            b"Your Chicken House Plan",
+            b"Nakuru",
+            b"PROJECT COUNTY",
+            b"PROJECT DATE",
+            b"Flock Summary",
+            b"House Dimensions",
+            b"Specifications",
+            b"Bill of Quantities",
+            b"Roof sheets",
+            b"Tools & Equipment",
+            b"Floor Plan",
+        ):
+            self.assertIn(expected_text, response.data)
+        self.assertIn(b"/Subtype /Image", response.data)
+        self.assertTrue(os.path.isfile(floor_plan_path))
+
+    def test_pdf_download_for_missing_plan_returns_404(self):
+        response = self.client.get("/plans/999/pdf")
+
+        self.assertEqual(response.status_code, 404)
 
     def test_existing_plan_regenerates_missing_floor_plan(self):
         response = self.client.post("/generate", data=self.valid_form())
