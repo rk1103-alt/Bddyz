@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: chicken-house-planner
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
