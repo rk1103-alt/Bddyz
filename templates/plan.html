@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Plan for {{ plan_request['breed'] }} · Chicken House Planner{% endblock %}
+{% block content %}
+<section class="plan-top">
+  <div>
+    <a class="back-link" href="{{ url_for('index') }}">← All plans</a>
+    <p class="eyebrow">HOUSE PLAN · {{ plan_request['county']|upper }}</p>
+    <h1>{{ plan_request['breed'] }}<span class="title-light"> flock</span></h1>
+    <p class="plan-subtitle">{{ plan_request['layers'] }} layers · {{ plan_request['roosters'] }} roosters · {{ plan_request['housing_system'] }}</p>
+  </div>
+  <div class="total-card">
+    <span>ESTIMATED MATERIALS TOTAL</span>
+    <strong>KES {{ "{:,.2f}".format(plan['estimated_total_kes']) }}</strong>
+    <small>Budget: KES {{ "{:,.2f}".format(plan_request['budget_kes']) }}</small>
+  </div>
+</section>
+
+<section class="plan-summary">
+  <div class="summary-cell">
+    <span class="summary-label">TOTAL FLOCK</span>
+    <strong>{{ plan['flock_summary']['total_birds'] }}</strong>
+    <small>birds</small>
+  </div>
+  <div class="summary-cell">
+    <span class="summary-label">HOUSE FOOTPRINT</span>
+    <strong>{{ plan['dimensions']['floor_area_m2'] }} m²</strong>
+    <small>{{ plan['dimensions']['length_m'] }} m × {{ plan['dimensions']['width_m'] }} m</small>
+  </div>
+  <div class="summary-cell">
+    <span class="summary-label">FRONT / BACK WALL</span>
+    <strong>{{ plan['dimensions']['front_wall_height_m'] }} m / {{ plan['dimensions']['back_wall_height_m'] }} m</strong>
+    <small>Sloped roof profile</small>
+  </div>
+</section>
+
+<section class="result-card floor-plan-card">
+  <div class="card-title"><span class="card-index">FP</span><h2>Architectural floor plan</h2></div>
+  <p class="floor-plan-intro">Top-down layout using the dimensions generated for this chicken house.</p>
+  <a class="floor-plan-link" href="{{ floor_plan_url }}" target="_blank" rel="noopener">
+    <img class="floor-plan-image" src="{{ floor_plan_url }}" alt="Top-down floor plan showing chicken house walls, door, wire mesh ventilation, nesting boxes, and feeders">
+  </a>
+</section>
+
+<section class="plan-grid">
+  <article class="result-card">
+    <div class="card-title"><span class="card-index">01</span><h2>House specifications</h2></div>
+    <ul class="detail-list">
+      {% for specification in plan['specifications'] %}
+        <li>{{ specification }}</li>
+      {% endfor %}
+    </ul>
+  </article>
+
+  <article class="result-card">
+    <div class="card-title"><span class="card-index">02</span><h2>Bill of quantities</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Material</th><th>Quantity</th><th>Unit cost</th><th>Total</th></tr></thead>
+        <tbody>
+          {% for item in plan['boq'] %}
+            <tr>
+              <td><strong>{{ item['material']|title }}</strong><small>{{ item['description'] }}</small></td>
+              <td>{{ item['quantity'] }} {{ item['unit'] }}</td>
+              <td>KES {{ "{:,.2f}".format(item['unit_cost_kes']) }}</td>
+              <td>KES {{ "{:,.2f}".format(item['total_cost_kes']) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="3">Estimated materials total</th><th>KES {{ "{:,.2f}".format(plan['estimated_total_kes']) }}</th></tr></tfoot>
+      </table>
+    </div>
+  </article>
+
+  <article class="result-card">
+    <div class="card-title"><span class="card-index">03</span><h2>Construction steps</h2></div>
+    <ol class="steps-list">
+      {% for step in plan['construction_steps'] %}
+        <li>{{ step }}</li>
+      {% endfor %}
+    </ol>
+  </article>
+
+  <article class="budget-note">
+    <span class="note-icon" aria-hidden="true">K</span>
+    <div><p class="eyebrow">BUDGET CHECK</p><p>{{ plan['budget_note'] }}</p></div>
+  </article>
+</section>
+<p class="saved-at">Saved {{ saved_plan['created_at'] }} · Plan #{{ saved_plan['id'] }}</p>
+{% endblock %}

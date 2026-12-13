@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Create a plan · Chicken House Planner{% endblock %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">YOUR FARM, YOUR PLAN</p>
+  <h1>A better home for<br><span>your flock.</span></h1>
+  <p class="intro-copy">Share a few details about your chickens. Get a practical house plan, a local-materials bill of quantities, and a budget check.</p>
+  <div class="baseline-note">
+    <span class="note-icon" aria-hidden="true">⌂</span>
+    <span><strong>One reliable starting point</strong><br>Every plan uses a 6 m × 4 m house baseline with a sloped roof.</span>
+  </div>
+</section>
+
+<section class="planner-layout">
+  <form class="planner-card" action="{{ url_for('generate') }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">PLAN DETAILS</p>
+        <h2>Tell us about your flock</h2>
+      </div>
+      <span class="step-number">01</span>
+    </div>
+
+    <div class="form-grid">
+      <label class="field field-wide">
+        <span>Breed</span>
+        <input name="breed" type="text" maxlength="80" required
+               placeholder="e.g. Isa Brown, Improved kienyeji"
+               value="{{ form_data.get('breed', '') }}">
+      </label>
+
+      <label class="field">
+        <span>Chicken type</span>
+        <select name="chicken_type" required>
+          <option value="">Choose type</option>
+          {% for chicken_type in chicken_types %}
+            <option value="{{ chicken_type }}" {% if form_data.get('chicken_type') == chicken_type %}selected{% endif %}>{{ chicken_type }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>County</span>
+        <select name="county" required>
+          <option value="">Choose county</option>
+          {% for county in counties %}
+            <option value="{{ county }}" {% if form_data.get('county') == county %}selected{% endif %}>{{ county }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Number of layers</span>
+        <input name="layers" type="number" min="1" max="10000" step="1" required
+               value="{{ form_data.get('layers', '') }}" placeholder="e.g. 80">
+      </label>
+      <label class="field">
+        <span>Number of roosters</span>
+        <input name="roosters" type="number" min="0" max="10000" step="1" required
+               value="{{ form_data.get('roosters', '') }}" placeholder="e.g. 4">
+      </label>
+
+      <label class="field">
+        <span>Budget <small>KENYAN SHILLINGS</small></span>
+        <div class="input-prefix">
+          <span>KES</span>
+          <input name="budget_kes" type="number" min="0" max="100000000" step="0.01" required
+                 value="{{ form_data.get('budget_kes', '') }}" placeholder="e.g. 85000">
+        </div>
+      </label>
+      <label class="field">
+        <span>Housing system</span>
+        <select name="housing_system" required>
+          <option value="">Choose system</option>
+          {% for system in housing_systems %}
+            <option value="{{ system }}" {% if form_data.get('housing_system') == system %}selected{% endif %}>{{ system }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <div class="form-foot">
+      <p>Your details are used to create and save this plan.</p>
+      <button class="button button-primary" type="submit">Generate plan <span aria-hidden="true">→</span></button>
+    </div>
+  </form>
+
+  <aside class="guide-card">
+    <div class="guide-icon" aria-hidden="true">✳</div>
+    <p class="eyebrow">MADE FOR THE FARM</p>
+    <h2>Grounded in local building basics.</h2>
+    <ul class="guide-list">
+      <li><span>01</span><div><strong>Fixed house footprint</strong><small>6 m × 4 m floor area, 24 m²</small></div></li>
+      <li><span>02</span><div><strong>Sloped roof profile</strong><small>2.4 m front wall · 2.1 m back wall</small></div></li>
+      <li><span>03</span><div><strong>Kenyan materials</strong><small>Mabati, timber, murram, wire mesh, nails</small></div></li>
+    </ul>
+    <p class="guide-disclaimer">Material quantities and prices are estimates. Check local supplier prices before building.</p>
+  </aside>
+</section>
+
+{% if saved_plans %}
+<section class="saved-section">
+  <div class="section-heading">
+    <div><p class="eyebrow">YOUR WORKSPACE</p><h2>Recently generated plans</h2></div>
+    <span class="saved-caption">Saved on this device</span>
+  </div>
+  <div class="saved-grid">
+    {% for saved_plan in saved_plans %}
+      <a class="saved-card" href="{{ url_for('show_plan', plan_id=saved_plan['id']) }}">
+        <span class="saved-card-icon" aria-hidden="true">↗</span>
+        <strong>{{ saved_plan['breed'] }}</strong>
+        <span>{{ saved_plan['county'] }} · {{ saved_plan['created_at'][:10] }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
